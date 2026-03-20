@@ -1,0 +1,602 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum gioi_tinh {
+  NAM
+  NU
+  KHAC
+}
+
+enum trang_thai_chung {
+  HOAT_DONG
+  TAM_NGUNG
+}
+
+enum loai_cau_hoi_enum {
+  TRAC_NGHIEM
+  TU_LUAN
+}
+
+enum trang_thai_ky_thi_enum {
+  NHAP
+  SAP_DIEN_RA
+  DANG_MO
+  DA_DONG
+  DA_CHAM_XONG
+}
+
+enum trang_thai_luot_thi_enum {
+  CHUA_BAT_DAU
+  DANG_LAM_BAI
+  DA_NOP
+  HET_GIO
+  HUY
+}
+
+enum ket_qua_cuoi_enum {
+  CAO_NHAT
+  MOI_NHAT
+  TRUNG_BINH
+}
+
+enum trang_thai_import_enum {
+  THANH_CONG
+  CO_LOI
+  MOT_PHAN
+}
+
+enum trang_thai_export_enum {
+  THANH_CONG
+  THAT_BAI
+}
+
+model VaiTro {
+  ma_vai_tro          BigInt   @id @default(autoincrement())
+  ma                  String   @unique
+  ten_vai_tro         String
+  mo_ta               String?
+  la_quan_tri_he_thong Boolean @default(false)
+  thu_tu_hien_thi     Int      @default(0)
+  tao_luc             DateTime @default(now())
+  cap_nhat_luc        DateTime @updatedAt
+  nguoi_dung_vai_tro  NguoiDungVaiTro[]
+
+  @@map("vai_tro")
+}
+
+model NguoiDung {
+  ma_nguoi_dung       BigInt   @id @default(autoincrement())
+  ten_dang_nhap       String   @unique
+  mat_khau_bam        String
+  ho_ten              String
+  email               String?  @unique
+  so_dien_thoai       String?  @unique
+  anh_dai_dien        String?
+  trang_thai          trang_thai_chung @default(HOAT_DONG)
+  lan_dang_nhap_cuoi  DateTime?
+  tao_luc             DateTime @default(now())
+  cap_nhat_luc        DateTime @updatedAt
+  nguoi_dung_vai_tro  NguoiDungVaiTro[]
+  giao_vien           GiaoVien?
+  hoc_sinh            HocSinh?
+  nhat_ky_he_thong_tao NhatKyHeThong[] @relation("nhat_ky_nguoi_tao")
+
+  @@map("nguoi_dung")
+}
+
+model NguoiDungVaiTro {
+  ma_nguoi_dung_vai_tro BigInt   @id @default(autoincrement())
+  ma_nguoi_dung         BigInt
+  ma_vai_tro            BigInt
+  gan_luc               DateTime @default(now())
+  gan_boi               BigInt?
+  nguoi_dung            NguoiDung @relation(fields: [ma_nguoi_dung], references: [ma_nguoi_dung])
+  vai_tro               VaiTro    @relation(fields: [ma_vai_tro], references: [ma_vai_tro])
+
+  @@unique([ma_nguoi_dung, ma_vai_tro], map: "uk_nguoi_dung_vai_tro")
+  @@index([ma_vai_tro], map: "idx_ndvt_vai_tro")
+  @@map("nguoi_dung_vai_tro")
+}
+
+model NamHoc {
+  ma_nam_hoc         BigInt   @id @default(autoincrement())
+  ten_nam_hoc        String   @unique
+  ngay_bat_dau       DateTime
+  ngay_ket_thuc      DateTime
+  la_hien_hanh       Boolean  @default(false)
+  trang_thai         trang_thai_chung @default(HOAT_DONG)
+  hoc_ky             HocKy[]
+  lop_hoc            LopHoc[]
+  ky_thi             KyThi[]
+
+  @@map("nam_hoc")
+}
+
+model HocKy {
+  ma_hoc_ky          BigInt   @id @default(autoincrement())
+  ma_nam_hoc         BigInt
+  ten_hoc_ky         String
+  thu_tu_hoc_ky      Int
+  ngay_bat_dau       DateTime
+  ngay_ket_thuc      DateTime
+  trang_thai         trang_thai_chung @default(HOAT_DONG)
+  nam_hoc            NamHoc   @relation(fields: [ma_nam_hoc], references: [ma_nam_hoc])
+  ky_thi             KyThi[]
+
+  @@unique([ma_nam_hoc, thu_tu_hoc_ky], map: "uk_hoc_ky_nam_hoc")
+  @@map("hoc_ky")
+}
+
+model MonHoc {
+  ma_mon_hoc         BigInt   @id @default(autoincrement())
+  ma                 String   @unique
+  ten_mon_hoc        String   @unique
+  mo_ta              String?
+  trang_thai         trang_thai_chung @default(HOAT_DONG)
+  phan_mon           PhanMon[]
+  chu_de             ChuDe[]
+  cau_hoi            CauHoi[]
+  mau_cau_truc_de    MauCauTrucDe[]
+  ky_thi             KyThi[]
+
+  @@map("mon_hoc")
+}
+
+model PhanMon {
+  ma_phan_mon        BigInt   @id @default(autoincrement())
+  ma_mon_hoc         BigInt
+  ten_phan_mon       String
+  mo_ta              String?
+  thu_tu_hien_thi    Int      @default(0)
+  trang_thai         trang_thai_chung @default(HOAT_DONG)
+  mon_hoc            MonHoc   @relation(fields: [ma_mon_hoc], references: [ma_mon_hoc])
+  cau_hoi            CauHoi[]
+  chi_tiet_mau_cau_truc_de ChiTietMauCauTrucDe[]
+
+  @@unique([ma_mon_hoc, ten_phan_mon], map: "uk_phan_mon_mon_hoc")
+  @@map("phan_mon")
+}
+
+model KhoiLop {
+  ma_khoi_lop        BigInt   @id @default(autoincrement())
+  ten_khoi_lop       String   @unique
+  cap_hoc            String
+  thu_tu_hien_thi    Int      @default(0)
+  lop_hoc            LopHoc[]
+
+  @@map("khoi_lop")
+}
+
+model LopHoc {
+  ma_lop_hoc         BigInt   @id @default(autoincrement())
+  ma_nam_hoc         BigInt
+  ma_khoi_lop        BigInt
+  ten_lop_hoc        String
+  ma_giao_vien_chu_nhiem BigInt?
+  si_so_du_kien      Int      @default(0)
+  nam_hoc            NamHoc   @relation(fields: [ma_nam_hoc], references: [ma_nam_hoc])
+  khoi_lop           KhoiLop  @relation(fields: [ma_khoi_lop], references: [ma_khoi_lop])
+  hoc_sinh           HocSinh[]
+  ky_thi             KyThi[]
+  thi_sinh_ky_thi    ThiSinhKyThi[]
+
+  @@unique([ma_nam_hoc, ten_lop_hoc], map: "uk_lop_hoc_nam_hoc")
+  @@index([ma_khoi_lop], map: "idx_lop_hoc_khoi_lop")
+  @@map("lop_hoc")
+}
+
+model GiaoVien {
+  ma_giao_vien       BigInt   @id @default(autoincrement())
+  ma_nguoi_dung      BigInt   @unique
+  ma_giao_vien_noi_bo String  @unique
+  ho_ten             String
+  email              String?  @unique
+  so_dien_thoai      String?
+  ngay_sinh          DateTime?
+  gioi_tinh          gioi_tinh?
+  dia_chi            String?
+  chuyen_mon         String?
+  trang_thai         trang_thai_chung @default(HOAT_DONG)
+  nguoi_dung         NguoiDung @relation(fields: [ma_nguoi_dung], references: [ma_nguoi_dung])
+  ky_thi_tao         KyThi[]
+  cau_hoi_tao        CauHoi[]
+  ket_qua_cham_tu_luan KetQuaChamTuLuan[]
+
+  @@map("giao_vien")
+}
+
+model HocSinh {
+  ma_hoc_sinh        BigInt   @id @default(autoincrement())
+  ma_nguoi_dung      BigInt?  @unique
+  ma_hoc_sinh_noi_bo String   @unique
+  ho_ten             String
+  email              String?  @unique
+  so_dien_thoai      String?
+  ngay_sinh          DateTime?
+  gioi_tinh          gioi_tinh?
+  dia_chi            String?
+  ma_lop_hoc         BigInt
+  trang_thai         trang_thai_chung @default(HOAT_DONG)
+  nguoi_dung         NguoiDung? @relation(fields: [ma_nguoi_dung], references: [ma_nguoi_dung])
+  lop_hoc            LopHoc    @relation(fields: [ma_lop_hoc], references: [ma_lop_hoc])
+  thi_sinh_ky_thi    ThiSinhKyThi[]
+  luot_thi           LuotThi[]
+  ket_qua_tong_hop   KetQuaTongHop[]
+
+  @@index([ma_lop_hoc], map: "idx_hoc_sinh_lop_hoc")
+  @@map("hoc_sinh")
+}
+
+model ChuDe {
+  ma_chu_de          BigInt   @id @default(autoincrement())
+  ma_mon_hoc         BigInt
+  ten_chu_de         String
+  mo_ta              String?
+  thu_tu_hien_thi    Int      @default(0)
+  mon_hoc            MonHoc   @relation(fields: [ma_mon_hoc], references: [ma_mon_hoc])
+  cau_hoi            CauHoi[]
+
+  @@unique([ma_mon_hoc, ten_chu_de], map: "uk_chu_de_mon_hoc")
+  @@map("chu_de")
+}
+
+model MucDoNhanThuc {
+  ma_muc_do_nhan_thuc BigInt @id @default(autoincrement())
+  ten_muc_do_nhan_thuc String @unique
+  mo_ta               String?
+  he_so_diem          Decimal @db.Decimal(4,2)
+  thu_tu_hien_thi     Int     @default(0)
+  cau_hoi             CauHoi[]
+  chi_tiet_mau_cau_truc_de ChiTietMauCauTrucDe[]
+
+  @@map("muc_do_nhan_thuc")
+}
+
+model LoaiCauHoi {
+  ma_loai_cau_hoi    BigInt @id @default(autoincrement())
+  ten_loai_cau_hoi   String @unique
+  ma_he_thong        loai_cau_hoi_enum
+  mo_ta              String?
+  cau_hoi            CauHoi[]
+  chi_tiet_mau_cau_truc_de ChiTietMauCauTrucDe[]
+
+  @@map("loai_cau_hoi")
+}
+
+model CauHoi {
+  ma_cau_hoi         BigInt @id @default(autoincrement())
+  ma_mon_hoc         BigInt
+  ma_phan_mon        BigInt?
+  ma_chu_de          BigInt?
+  ma_muc_do_nhan_thuc BigInt
+  ma_loai_cau_hoi    BigInt
+  ma_giao_vien_tao   BigInt?
+  noi_dung_cau_hoi   String
+  huong_dan_lam_bai  String?
+  dap_an_tu_luan_goi_y String?
+  diem_mac_dinh      Decimal @default(1) @db.Decimal(5,2)
+  do_kho_uoc_tinh    Int     @default(1)
+  xao_tron_dap_an    Boolean @default(true)
+  trang_thai         trang_thai_chung @default(HOAT_DONG)
+  tao_luc            DateTime @default(now())
+  cap_nhat_luc       DateTime @updatedAt
+  mon_hoc            MonHoc @relation(fields: [ma_mon_hoc], references: [ma_mon_hoc])
+  phan_mon           PhanMon? @relation(fields: [ma_phan_mon], references: [ma_phan_mon])
+  chu_de             ChuDe? @relation(fields: [ma_chu_de], references: [ma_chu_de])
+  muc_do_nhan_thuc   MucDoNhanThuc @relation(fields: [ma_muc_do_nhan_thuc], references: [ma_muc_do_nhan_thuc])
+  loai_cau_hoi       LoaiCauHoi @relation(fields: [ma_loai_cau_hoi], references: [ma_loai_cau_hoi])
+  giao_vien_tao      GiaoVien? @relation(fields: [ma_giao_vien_tao], references: [ma_giao_vien])
+  lua_chon_cau_hoi   LuaChonCauHoi[]
+  tep_dinh_kem_cau_hoi TepDinhKemCauHoi[]
+  cau_hoi_de_thi     CauHoiDeThi[]
+
+  @@index([ma_mon_hoc, ma_phan_mon, ma_chu_de], map: "idx_cau_hoi_phan_loai")
+  @@index([ma_loai_cau_hoi, ma_muc_do_nhan_thuc], map: "idx_cau_hoi_loai_muc_do")
+  @@map("cau_hoi")
+}
+
+model LuaChonCauHoi {
+  ma_lua_chon_cau_hoi BigInt @id @default(autoincrement())
+  ma_cau_hoi         BigInt
+  ky_hieu_lua_chon   String
+  noi_dung_lua_chon  String
+  la_dap_an_dung     Boolean @default(false)
+  thu_tu_hien_thi    Int     @default(0)
+  cau_hoi            CauHoi @relation(fields: [ma_cau_hoi], references: [ma_cau_hoi])
+  cau_tra_loi        CauTraLoi[]
+
+  @@unique([ma_cau_hoi, ky_hieu_lua_chon], map: "uk_lua_chon_ky_hieu")
+  @@map("lua_chon_cau_hoi")
+}
+
+model TepDinhKemCauHoi {
+  ma_tep_dinh_kem_cau_hoi BigInt @id @default(autoincrement())
+  ma_cau_hoi         BigInt
+  ten_tep            String
+  duong_dan_tep      String
+  loai_tep           String
+  kich_thuoc_byte    BigInt
+  cau_hoi            CauHoi @relation(fields: [ma_cau_hoi], references: [ma_cau_hoi])
+
+  @@map("tep_dinh_kem_cau_hoi")
+}
+
+model MauCauTrucDe {
+  ma_mau_cau_truc_de BigInt @id @default(autoincrement())
+  ten_mau_cau_truc_de String @unique
+  ma_mon_hoc         BigInt
+  mo_ta              String?
+  tong_so_cau        Int
+  tong_diem          Decimal @default(10) @db.Decimal(5,2)
+  thoi_gian_lam_bai_phut Int
+  ty_le_trac_nghiem  Decimal @db.Decimal(5,2)
+  ty_le_tu_luan      Decimal @db.Decimal(5,2)
+  so_lan_thi_toi_da  Int @default(1)
+  cho_phep_xem_lai   Boolean @default(true)
+  xao_tron_cau_hoi   Boolean @default(true)
+  xao_tron_dap_an    Boolean @default(true)
+  cach_lay_ket_qua_cuoi ket_qua_cuoi_enum @default(CAO_NHAT)
+  trang_thai         trang_thai_chung @default(HOAT_DONG)
+  mon_hoc            MonHoc @relation(fields: [ma_mon_hoc], references: [ma_mon_hoc])
+  chi_tiet_mau_cau_truc_de ChiTietMauCauTrucDe[]
+  ky_thi             KyThi[]
+
+  @@map("mau_cau_truc_de")
+}
+
+model ChiTietMauCauTrucDe {
+  ma_chi_tiet_mau_cau_truc_de BigInt @id @default(autoincrement())
+  ma_mau_cau_truc_de BigInt
+  ma_phan_mon        BigInt?
+  ma_muc_do_nhan_thuc BigInt?
+  ma_loai_cau_hoi    BigInt?
+  so_cau             Int
+  tong_diem          Decimal @db.Decimal(5,2)
+  ty_le_phan_tram    Decimal? @db.Decimal(5,2)
+  mau_cau_truc_de    MauCauTrucDe @relation(fields: [ma_mau_cau_truc_de], references: [ma_mau_cau_truc_de])
+  phan_mon           PhanMon? @relation(fields: [ma_phan_mon], references: [ma_phan_mon])
+  muc_do_nhan_thuc   MucDoNhanThuc? @relation(fields: [ma_muc_do_nhan_thuc], references: [ma_muc_do_nhan_thuc])
+  loai_cau_hoi       LoaiCauHoi? @relation(fields: [ma_loai_cau_hoi], references: [ma_loai_cau_hoi])
+
+  @@map("chi_tiet_mau_cau_truc_de")
+}
+
+model KyThi {
+  ma_ky_thi          BigInt @id @default(autoincrement())
+  ten_ky_thi         String
+  ma_nam_hoc         BigInt
+  ma_hoc_ky          BigInt
+  ma_mon_hoc         BigInt
+  ma_lop_hoc         BigInt
+  ma_mau_cau_truc_de BigInt
+  ma_giao_vien_tao   BigInt
+  thoi_gian_mo       DateTime
+  thoi_gian_dong     DateTime
+  thoi_gian_lam_bai_phut Int
+  so_lan_thi_toi_da  Int @default(1)
+  cho_phep_xem_lai   Boolean @default(true)
+  xao_tron_cau_hoi   Boolean @default(true)
+  xao_tron_dap_an    Boolean @default(true)
+  cach_lay_ket_qua_cuoi ket_qua_cuoi_enum @default(CAO_NHAT)
+  trang_thai         trang_thai_ky_thi_enum @default(NHAP)
+  mo_ta              String?
+  nam_hoc            NamHoc @relation(fields: [ma_nam_hoc], references: [ma_nam_hoc])
+  hoc_ky             HocKy @relation(fields: [ma_hoc_ky], references: [ma_hoc_ky])
+  mon_hoc            MonHoc @relation(fields: [ma_mon_hoc], references: [ma_mon_hoc])
+  lop_hoc            LopHoc @relation(fields: [ma_lop_hoc], references: [ma_lop_hoc])
+  mau_cau_truc_de    MauCauTrucDe @relation(fields: [ma_mau_cau_truc_de], references: [ma_mau_cau_truc_de])
+  giao_vien_tao      GiaoVien @relation(fields: [ma_giao_vien_tao], references: [ma_giao_vien])
+  de_thi             DeThi[]
+  thi_sinh_ky_thi    ThiSinhKyThi[]
+  ket_qua_tong_hop   KetQuaTongHop[]
+
+  @@unique([ten_ky_thi, ma_lop_hoc], map: "uk_ky_thi_lop_hoc")
+  @@index([ma_mon_hoc, trang_thai], map: "idx_ky_thi_mon_hoc_trang_thai")
+  @@map("ky_thi")
+}
+
+model DeThi {
+  ma_de_thi          BigInt @id @default(autoincrement())
+  ma_ky_thi          BigInt
+  ma_de              String
+  ten_de_thi         String
+  thu_tu_de          Int
+  tong_so_cau        Int
+  tong_diem          Decimal @db.Decimal(5,2)
+  trang_thai         trang_thai_chung @default(HOAT_DONG)
+  ky_thi             KyThi @relation(fields: [ma_ky_thi], references: [ma_ky_thi])
+  cau_hoi_de_thi     CauHoiDeThi[]
+  luot_thi           LuotThi[]
+
+  @@unique([ma_ky_thi, ma_de], map: "uk_de_thi_ma_de")
+  @@map("de_thi")
+}
+
+model CauHoiDeThi {
+  ma_cau_hoi_de_thi  BigInt @id @default(autoincrement())
+  ma_de_thi          BigInt
+  ma_cau_hoi         BigInt
+  thu_tu_cau         Int
+  diem_cau_hoi       Decimal @db.Decimal(5,2)
+  bat_buoc_cham_tay  Boolean @default(false)
+  de_thi             DeThi @relation(fields: [ma_de_thi], references: [ma_de_thi])
+  cau_hoi            CauHoi @relation(fields: [ma_cau_hoi], references: [ma_cau_hoi])
+  cau_tra_loi        CauTraLoi[]
+
+  @@unique([ma_de_thi, thu_tu_cau], map: "uk_de_thi_thu_tu_cau")
+  @@map("cau_hoi_de_thi")
+}
+
+model ThiSinhKyThi {
+  ma_thi_sinh_ky_thi BigInt @id @default(autoincrement())
+  ma_ky_thi          BigInt
+  ma_hoc_sinh        BigInt
+  ma_lop_hoc         BigInt
+  duoc_du_thi        Boolean @default(true)
+  co_mat             Boolean?
+  ghi_chu            String?
+  ky_thi             KyThi @relation(fields: [ma_ky_thi], references: [ma_ky_thi])
+  hoc_sinh           HocSinh @relation(fields: [ma_hoc_sinh], references: [ma_hoc_sinh])
+  lop_hoc            LopHoc @relation(fields: [ma_lop_hoc], references: [ma_lop_hoc])
+  luot_thi           LuotThi[]
+
+  @@unique([ma_ky_thi, ma_hoc_sinh], map: "uk_thi_sinh_ky_thi")
+  @@index([ma_lop_hoc], map: "idx_thi_sinh_ky_thi_lop_hoc")
+  @@map("thi_sinh_ky_thi")
+}
+
+model LuotThi {
+  ma_luot_thi        BigInt @id @default(autoincrement())
+  ma_ky_thi          BigInt
+  ma_thi_sinh_ky_thi BigInt
+  ma_hoc_sinh        BigInt
+  ma_de_thi          BigInt
+  lan_thi            Int
+  thoi_gian_bat_dau  DateTime?
+  thoi_gian_nop_bai  DateTime?
+  thoi_gian_con_lai_giay Int?
+  trang_thai         trang_thai_luot_thi_enum @default(CHUA_BAT_DAU)
+  cho_phep_xem_lai   Boolean @default(true)
+  dia_chi_ip         String?
+  trinh_duyet        String?
+  ky_thi             KyThi @relation(fields: [ma_ky_thi], references: [ma_ky_thi])
+  thi_sinh_ky_thi    ThiSinhKyThi @relation(fields: [ma_thi_sinh_ky_thi], references: [ma_thi_sinh_ky_thi])
+  hoc_sinh           HocSinh @relation(fields: [ma_hoc_sinh], references: [ma_hoc_sinh])
+  de_thi             DeThi @relation(fields: [ma_de_thi], references: [ma_de_thi])
+  cau_tra_loi        CauTraLoi[]
+  tep_tu_luan        TepTuLuan[]
+  ket_qua_cham_trac_nghiem KetQuaChamTracNghiem?
+  ket_qua_cham_tu_luan KetQuaChamTuLuan?
+  ket_qua_tong_hop   KetQuaTongHop[]
+
+  @@unique([ma_ky_thi, ma_hoc_sinh, lan_thi], map: "uk_luot_thi_hoc_sinh_lan_thi")
+  @@index([ma_thi_sinh_ky_thi], map: "idx_luot_thi_thi_sinh_ky_thi")
+  @@map("luot_thi")
+}
+
+model CauTraLoi {
+  ma_cau_tra_loi     BigInt @id @default(autoincrement())
+  ma_luot_thi        BigInt
+  ma_cau_hoi_de_thi  BigInt
+  ma_lua_chon_cau_hoi BigInt?
+  noi_dung_tra_loi_ngan String?
+  la_dung            Boolean?
+  diem_dat_duoc      Decimal? @db.Decimal(5,2)
+  tra_loi_luc        DateTime @default(now())
+  luot_thi           LuotThi @relation(fields: [ma_luot_thi], references: [ma_luot_thi])
+  cau_hoi_de_thi     CauHoiDeThi @relation(fields: [ma_cau_hoi_de_thi], references: [ma_cau_hoi_de_thi])
+  lua_chon_cau_hoi   LuaChonCauHoi? @relation(fields: [ma_lua_chon_cau_hoi], references: [ma_lua_chon_cau_hoi])
+
+  @@unique([ma_luot_thi, ma_cau_hoi_de_thi], map: "uk_cau_tra_loi_luot_thi_cau")
+  @@map("cau_tra_loi")
+}
+
+model TepTuLuan {
+  ma_tep_tu_luan     BigInt @id @default(autoincrement())
+  ma_luot_thi        BigInt
+  ten_tep_goc        String
+  ten_tep_luu        String
+  duong_dan_tep      String
+  kich_thuoc_byte    BigInt
+  loai_tep           String
+  tai_len_luc        DateTime @default(now())
+  luot_thi           LuotThi @relation(fields: [ma_luot_thi], references: [ma_luot_thi])
+
+  @@map("tep_tu_luan")
+}
+
+model KetQuaChamTracNghiem {
+  ma_ket_qua_cham_trac_nghiem BigInt @id @default(autoincrement())
+  ma_luot_thi        BigInt @unique
+  so_cau_dung        Int
+  so_cau_sai         Int
+  so_cau_bo_trong    Int
+  diem_trac_nghiem   Decimal @db.Decimal(5,2)
+  cham_xong_luc      DateTime @default(now())
+  luot_thi           LuotThi @relation(fields: [ma_luot_thi], references: [ma_luot_thi])
+
+  @@map("ket_qua_cham_trac_nghiem")
+}
+
+model KetQuaChamTuLuan {
+  ma_ket_qua_cham_tu_luan BigInt @id @default(autoincrement())
+  ma_luot_thi        BigInt @unique
+  ma_giao_vien_cham  BigInt
+  diem_tu_luan       Decimal @db.Decimal(5,2)
+  nhan_xet           String?
+  cham_xong_luc      DateTime @default(now())
+  luot_thi           LuotThi @relation(fields: [ma_luot_thi], references: [ma_luot_thi])
+  giao_vien_cham     GiaoVien @relation(fields: [ma_giao_vien_cham], references: [ma_giao_vien])
+
+  @@map("ket_qua_cham_tu_luan")
+}
+
+model KetQuaTongHop {
+  ma_ket_qua_tong_hop BigInt @id @default(autoincrement())
+  ma_ky_thi          BigInt
+  ma_hoc_sinh        BigInt
+  ma_luot_thi        BigInt
+  diem_trac_nghiem   Decimal @default(0) @db.Decimal(5,2)
+  diem_tu_luan       Decimal @default(0) @db.Decimal(5,2)
+  diem_tong_hop      Decimal @db.Decimal(5,2)
+  xep_loai           String?
+  la_ket_qua_cuoi    Boolean @default(false)
+  cap_nhat_luc       DateTime @default(now())
+  ky_thi             KyThi @relation(fields: [ma_ky_thi], references: [ma_ky_thi])
+  hoc_sinh           HocSinh @relation(fields: [ma_hoc_sinh], references: [ma_hoc_sinh])
+  luot_thi           LuotThi @relation(fields: [ma_luot_thi], references: [ma_luot_thi])
+
+  @@index([ma_ky_thi, la_ket_qua_cuoi], map: "idx_kqth_ky_thi_cuoi")
+  @@map("ket_qua_tong_hop")
+}
+
+model NhatKyNhapExcel {
+  ma_nhat_ky_nhap_excel BigInt @id @default(autoincrement())
+  ten_tap_tin         String
+  loai_du_lieu        String
+  tong_so_dong        Int
+  so_dong_hop_le      Int
+  so_dong_loi         Int
+  duong_dan_tap_tin_loi String?
+  trang_thai          trang_thai_import_enum
+  noi_dung_loi_tom_tat String?
+  thuc_hien_luc       DateTime @default(now())
+  ma_nguoi_dung_thuc_hien BigInt?
+
+  @@map("nhat_ky_nhap_excel")
+}
+
+model NhatKyXuatExcel {
+  ma_nhat_ky_xuat_excel BigInt @id @default(autoincrement())
+  ten_tap_tin         String
+  loai_du_lieu        String
+  so_ban_ghi          Int
+  bo_loc_ap_dung      String?
+  duong_dan_tap_tin   String?
+  trang_thai          trang_thai_export_enum
+  thuc_hien_luc       DateTime @default(now())
+  ma_nguoi_dung_thuc_hien BigInt?
+
+  @@map("nhat_ky_xuat_excel")
+}
+
+model NhatKyHeThong {
+  ma_nhat_ky_he_thong BigInt @id @default(autoincrement())
+  ma_nguoi_dung       BigInt?
+  hanh_dong           String
+  doi_tuong_tac_dong  String
+  ma_doi_tuong        String?
+  noi_dung            String?
+  dia_chi_ip          String?
+  thoi_gian_thuc_hien DateTime @default(now())
+  nguoi_dung          NguoiDung? @relation("nhat_ky_nguoi_tao", fields: [ma_nguoi_dung], references: [ma_nguoi_dung])
+
+  @@index([ma_nguoi_dung, thoi_gian_thuc_hien], map: "idx_nhat_ky_he_thong_nguoi_dung")
+  @@map("nhat_ky_he_thong")
+}

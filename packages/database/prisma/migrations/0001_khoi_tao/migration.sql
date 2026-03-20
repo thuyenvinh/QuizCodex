@@ -1,0 +1,5 @@
+-- Ghi chú: môi trường hiện tại không thể tải Prisma CLI để tự sinh migration SQL.
+-- Nguồn sự thật của cấu trúc cơ sở dữ liệu là tệp `packages/database/prisma/schema.prisma`.
+-- Khi có môi trường cài được Prisma CLI, chạy lệnh:
+--   pnpm --filter database prisma migrate dev --name khoi_tao
+-- để sinh migration SQL chính thức từ schema hiện tại.
