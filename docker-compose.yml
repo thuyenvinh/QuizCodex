@@ -1,0 +1,47 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: quizcodex-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: quizcodex
+      POSTGRES_USER: quizcodex
+      POSTGRES_PASSWORD: quizcodex
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    image: node:22-alpine
+    container_name: quizcodex-backend
+    working_dir: /app
+    command: sh -c "corepack enable && pnpm install && pnpm --filter database generate && pnpm --filter backend dev"
+    environment:
+      DATABASE_URL: postgresql://quizcodex:quizcodex@postgres:5432/quizcodex?schema=public
+      JWT_BI_MAT: bi_mat_quan_ly_thi_trac_nghiem
+      PORT: 3001
+    ports:
+      - '3001:3001'
+    volumes:
+      - ./:/app
+    depends_on:
+      - postgres
+
+  frontend:
+    image: node:22-alpine
+    container_name: quizcodex-frontend
+    working_dir: /app
+    command: sh -c "corepack enable && pnpm install && pnpm --filter frontend dev"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001/api
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./:/app
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
